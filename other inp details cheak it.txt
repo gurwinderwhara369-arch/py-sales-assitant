@@ -1,0 +1,985 @@
+Supabase
+instagram-cold-dm-ai-assistant-prd
+Free
+
+mymua.in@gmail.com's Project
+
+main
+Production
+
+
+Connect
+Feedback
+
+Search...
+
+Ctrl K
+
+Help
+
+Advisor Center
+
+SQL Editor
+
+AI Assistant
+
+
+mymua.in@gmail.com's Project
+https://heldcrnzthdgieuzjddk.supabase.co
+
+Copy
+Status
+Healthy
+Compute
+nano
+GitHub
+No repository connected
+
+Recent branch
+No branches
+
+Last migration
+No migrations
+
+Last backup
+No backups
+
+
+
+
+
+Get connected
+
+
+Framework
+
+Use a client library
+
+
+Direct
+
+Connection string
+
+
+ORM
+
+Third-party library
+
+
+MCP
+
+Connect your agent
+
+
+API Keys
+
+Manage project keys
+
+
+0
+Total Requests
+
+Last 60 minutes
+Database requests
+0
+No data for selected period
+
+Auth requests
+0
+No data for selected period
+
+Storage requests
+0
+No data for selected period
+
+Realtime requests
+0
+No data for selected period
+
+
+Advisor found no issues
+
+Ask Assistant
+No security or performance issues found
+
+
+Reports
+
+Add block
+Build a custom report
+Keep track of your most important metrics
+
+
+Add your first block
+Background pattern
+
+Notice
+We've updated our Terms of Service
+
+Updates define the responsibilities of both you and Supabase in the use of AI.
+
+
+Learn more
+mymua.in@gmail.com's Project | instagram-cold-dm-ai-assistant-prd | Supabase
+
+Supabase
+instagram-cold-dm-ai-assistant-prd
+Free
+
+mymua.in@gmail.com's Project
+
+main
+Production
+
+
+Connect
+Feedback
+
+Search...
+
+Ctrl K
+
+Help
+
+Advisor Center
+
+SQL Editor
+
+AI Assistant
+
+
+mymua.in@gmail.com's Project
+https://heldcrnzthdgieuzjddk.supabase.co
+
+Copy
+Status
+Healthy
+Compute
+nano
+GitHub
+No repository connected
+
+Recent branch
+No branches
+
+Last migration
+No migrations
+
+Last backup
+No backups
+
+
+
+
+
+Get connected
+
+
+Framework
+
+Use a client library
+
+
+Direct
+
+Connection string
+
+
+ORM
+
+Third-party library
+
+
+MCP
+
+Connect your agent
+
+
+API Keys
+
+Manage project keys
+
+
+0
+Total Requests
+
+Last 60 minutes
+Database requests
+0
+No data for selected period
+
+Auth requests
+0
+No data for selected period
+
+Storage requests
+0
+No data for selected period
+
+Realtime requests
+0
+No data for selected period
+
+
+Advisor found no issues
+
+Ask Assistant
+No security or performance issues found
+
+
+Reports
+
+Add block
+Build a custom report
+Keep track of your most important metrics
+
+
+Add your first block
+Background pattern
+
+Notice
+We've updated our Terms of Service
+
+Updates define the responsibilities of both you and Supabase in the use of AI.
+
+
+Learn more
+mymua.in@gmail.com's Project | instagram-cold-dm-ai-assistant-prd | Supabase
+Connect to your project
+Choose how you want to use Supabase
+
+
+Framework
+
+Use a client library
+
+
+Direct
+
+Connection string
+
+
+ORM
+
+Third-party library
+
+
+MCP
+
+Connect your agent
+
+Connection Method
+
+Direct connection
+Ideal for applications with persistent and long-lived connections, such as those running on virtual machines or long-standing containers.
+
+Transaction pooler
+Ideal for stateless applications like serverless functions where each interaction with Postgres is brief and isolated.
+
+Session pooler
+Only recommended as an alternative to Direct Connection, when connecting via an IPv4 network.
+Type
+
+URI
+Connect your app
+Transaction pooler uses IPv6 by default
+Enable the dedicated IPv4 address add-on to connect from IPv4-only networks
+
+Enable IPv4 add-on
+Docs
+Supabase Grafana
+Give your agent everything it needs
+
+
+Copy prompt
+1
+Connection string
+
+Copy the connection details for your database.
+
+Shared Pooler
+postgresql://postgres.heldcrnzthdgieuzjddk:[YOUR-PASSWORD]@aws-1-ap-south-1.pooler.supabase.com:6543/postgres
+
+Forgot your database password?
+
+Reset password
+host:
+aws-1-ap-south-1.pooler.supabase.com
+
+port:
+6543
+
+database:
+postgres
+
+user:
+postgres.heldcrnzthdgieuzjddk
+
+2
+Install Agent Skills (Optional)
+
+Agent Skills give AI coding tools ready-made instructions, scripts, and resources for working with Supabase more accurately and efficiently.
+
+npx skills add supabase/agent-skills
+
+Copy
+Close
+
+
+Supabase
+instagram-cold-dm-ai-assistant-prd
+Free
+
+mymua.in@gmail.com's Project
+
+main
+Production
+
+
+Connect
+Feedback
+
+Search...
+
+Ctrl K
+
+Help
+
+Advisor Center
+
+SQL Editor
+
+AI Assistant
+
+
+mymua.in@gmail.com's Project
+https://heldcrnzthdgieuzjddk.supabase.co
+
+Copy
+Status
+Healthy
+Compute
+nano
+GitHub
+No repository connected
+
+Recent branch
+No branches
+
+Last migration
+No migrations
+
+Last backup
+No backups
+
+
+
+
+
+Get connected
+
+
+Framework
+
+Use a client library
+
+
+Direct
+
+Connection string
+
+
+ORM
+
+Third-party library
+
+
+MCP
+
+Connect your agent
+
+
+API Keys
+
+Manage project keys
+
+
+0
+Total Requests
+
+Last 60 minutes
+Database requests
+0
+No data for selected period
+
+Auth requests
+0
+No data for selected period
+
+Storage requests
+0
+No data for selected period
+
+Realtime requests
+0
+No data for selected period
+
+
+Advisor found no issues
+
+Ask Assistant
+No security or performance issues found
+
+
+Reports
+
+Add block
+Build a custom report
+Keep track of your most important metrics
+
+
+Add your first block
+Background pattern
+
+Notice
+We've updated our Terms of Service
+
+Updates define the responsibilities of both you and Supabase in the use of AI.
+
+
+Learn more
+mymua.in@gmail.com's Project | instagram-cold-dm-ai-assistant-prd | Supabase
+Connect to your project
+Choose how you want to use Supabase
+
+
+Framework
+
+Use a client library
+
+
+Direct
+
+Connection string
+
+
+ORM
+
+Third-party library
+
+
+MCP
+
+Connect your agent
+
+Connection Method
+
+Direct connection
+Ideal for applications with persistent and long-lived connections, such as those running on virtual machines or long-standing containers.
+
+Transaction pooler
+Ideal for stateless applications like serverless functions where each interaction with Postgres is brief and isolated.
+
+Session pooler
+Only recommended as an alternative to Direct Connection, when connecting via an IPv4 network.
+Type
+
+PSQL
+Connect your app
+Transaction pooler uses IPv6 by default
+Enable the dedicated IPv4 address add-on to connect from IPv4-only networks
+
+Enable IPv4 add-on
+Docs
+Supabase Grafana
+Give your agent everything it needs
+
+
+Copy prompt
+1
+Connection string
+
+Copy the connection details for your database.
+
+Shared Pooler
+psql -h aws-1-ap-south-1.pooler.supabase.com -p 6543 -d postgres -U postgres.heldcrnzthdgieuzjddk
+
+Forgot your database password?
+
+Reset password
+host:
+aws-1-ap-south-1.pooler.supabase.com
+
+port:
+6543
+
+database:
+postgres
+
+user:
+postgres.heldcrnzthdgieuzjddk
+
+2
+Install Agent Skills (Optional)
+
+Agent Skills give AI coding tools ready-made instructions, scripts, and resources for working with Supabase more accurately and efficiently.
+
+npx skills add supabase/agent-skills
+
+Copy
+Close
+
+Supabase
+instagram-cold-dm-ai-assistant-prd
+Free
+
+mymua.in@gmail.com's Project
+
+main
+Production
+
+
+Connect
+Feedback
+
+Search...
+
+Ctrl K
+
+Help
+
+Advisor Center
+
+SQL Editor
+
+AI Assistant
+
+
+mymua.in@gmail.com's Project
+https://heldcrnzthdgieuzjddk.supabase.co
+
+Copy
+Status
+Healthy
+Compute
+nano
+GitHub
+No repository connected
+
+Recent branch
+No branches
+
+Last migration
+No migrations
+
+Last backup
+No backups
+
+
+
+
+
+Get connected
+
+
+Framework
+
+Use a client library
+
+
+Direct
+
+Connection string
+
+
+ORM
+
+Third-party library
+
+
+MCP
+
+Connect your agent
+
+
+API Keys
+
+Manage project keys
+
+
+0
+Total Requests
+
+Last 60 minutes
+Database requests
+0
+No data for selected period
+
+Auth requests
+0
+No data for selected period
+
+Storage requests
+0
+No data for selected period
+
+Realtime requests
+0
+No data for selected period
+
+
+Advisor found no issues
+
+Ask Assistant
+No security or performance issues found
+
+
+Reports
+
+Add block
+Build a custom report
+Keep track of your most important metrics
+
+
+Add your first block
+Background pattern
+
+Notice
+We've updated our Terms of Service
+
+Updates define the responsibilities of both you and Supabase in the use of AI.
+
+
+Learn more
+mymua.in@gmail.com's Project | instagram-cold-dm-ai-assistant-prd | Supabase
+Connect to your project
+Choose how you want to use Supabase
+
+
+Framework
+
+Use a client library
+
+
+Direct
+
+Connection string
+
+
+ORM
+
+Third-party library
+
+
+MCP
+
+Connect your agent
+
+Connection Method
+
+Direct connection
+Ideal for applications with persistent and long-lived connections, such as those running on virtual machines or long-standing containers.
+
+Transaction pooler
+Ideal for stateless applications like serverless functions where each interaction with Postgres is brief and isolated.
+
+Session pooler
+Only recommended as an alternative to Direct Connection, when connecting via an IPv4 network.
+Type
+
+PSQL
+Connect your app
+Direct connections use IPv6 by default
+Enable the dedicated IPv4 address add-on to connect from IPv4-only networks
+
+Enable IPv4 add-on
+Docs
+Supabase Grafana
+Give your agent everything it needs
+
+
+Copy prompt
+1
+Connection string
+
+Copy the connection details for your database.
+
+psql -h db.heldcrnzthdgieuzjddk.supabase.co -p 5432 -d postgres -U postgres
+
+Forgot your database password?
+
+Reset password
+host:
+db.heldcrnzthdgieuzjddk.supabase.co
+
+port:
+5432
+
+database:
+postgres
+
+user:
+postgres
+
+2
+Install Agent Skills (Optional)
+
+Agent Skills give AI coding tools ready-made instructions, scripts, and resources for working with Supabase more accurately and efficiently.
+
+npx skills add supabase/agent-skills
+
+Copy
+CloseSupabase
+instagram-cold-dm-ai-assistant-prd
+Free
+
+mymua.in@gmail.com's Project
+
+main
+Production
+
+
+Connect
+Feedback
+
+Search...
+
+Ctrl K
+
+Help
+
+Advisor Center
+
+SQL Editor
+
+AI Assistant
+
+
+mymua.in@gmail.com's Project
+https://heldcrnzthdgieuzjddk.supabase.co
+
+Copy
+Status
+Healthy
+Compute
+nano
+GitHub
+No repository connected
+
+Recent branch
+No branches
+
+Last migration
+No migrations
+
+Last backup
+No backups
+
+
+
+
+
+Get connected
+
+
+Framework
+
+Use a client library
+
+
+Direct
+
+Connection string
+
+
+ORM
+
+Third-party library
+
+
+MCP
+
+Connect your agent
+
+
+API Keys
+
+Manage project keys
+
+
+0
+Total Requests
+
+Last 60 minutes
+Database requests
+0
+No data for selected period
+
+Auth requests
+0
+No data for selected period
+
+Storage requests
+0
+No data for selected period
+
+Realtime requests
+0
+No data for selected period
+
+
+Advisor found no issues
+
+Ask Assistant
+No security or performance issues found
+
+
+Reports
+
+Add block
+Build a custom report
+Keep track of your most important metrics
+
+
+Add your first block
+Background pattern
+
+Notice
+We've updated our Terms of Service
+
+Updates define the responsibilities of both you and Supabase in the use of AI.
+
+
+Learn more
+mymua.in@gmail.com's Project | instagram-cold-dm-ai-assistant-prd | Supabase
+Connect to your project
+Choose how you want to use Supabase
+
+
+Framework
+
+Use a client library
+
+
+Direct
+
+Connection string
+
+
+ORM
+
+Third-party library
+
+
+MCP
+
+Connect your agent
+
+Connection Method
+
+Direct connection
+Ideal for applications with persistent and long-lived connections, such as those running on virtual machines or long-standing containers.
+
+Transaction pooler
+Ideal for stateless applications like serverless functions where each interaction with Postgres is brief and isolated.
+
+Session pooler
+Only recommended as an alternative to Direct Connection, when connecting via an IPv4 network.
+Type
+
+URI
+Connect your app
+Direct connections use IPv6 by default
+Enable the dedicated IPv4 address add-on to connect from IPv4-only networks
+
+Enable IPv4 add-on
+Docs
+Supabase Grafana
+Give your agent everything it needs
+
+
+Copy prompt
+1
+Connection string
+
+Copy the connection details for your database.
+
+postgresql://postgres:[YOUR-PASSWORD]@db.heldcrnzthdgieuzjddk.supabase.co:5432/postgres
+
+Forgot your database password?
+
+Reset password
+host:
+db.heldcrnzthdgieuzjddk.supabase.co
+
+port:
+5432
+
+database:
+postgres
+
+user:
+postgres
+
+2
+Install Agent Skills (Optional)
+
+Agent Skills give AI coding tools ready-made instructions, scripts, and resources for working with Supabase more accurately and efficiently.
+
+npx skills add supabase/agent-skills
+
+Copy
+Close
+
+1. Connection string
+Copy the connection details for your database.
+Details:
+Forgot your database password?
+host:db.heldcrnzthdgieuzjddk.supabase.co
+port:5432
+database:postgres
+user:postgres
+Code:
+File: Code
+```
+postgresql://postgres:[YOUR-PASSWORD]@db.heldcrnzthdgieuzjddk.supabase.co:5432/postgres
+```
+
+2. Install Agent Skills (Optional)
+Agent Skills give AI coding tools ready-made instructions, scripts, and resources for working with Supabase more accurately and efficiently.
+Details:
+npx skills add supabase/agent-skills
+Code:
+File: Code
+```
+npx skills add supabase/agent-skills
+```
+
+1. Connection string
+Copy the connection details for your database.
+Details:
+Shared Pooler
+Forgot your database password?
+host:aws-1-ap-south-1.pooler.supabase.com
+port:6543
+database:postgres
+user:postgres.heldcrnzthdgieuzjddk
+Code:
+File: Code
+```
+postgresql://postgres.heldcrnzthdgieuzjddk:[YOUR-PASSWORD]@aws-1-ap-south-1.pooler.supabase.com:6543/postgres
+```
+
+2. Install Agent Skills (Optional)
+Agent Skills give AI coding tools ready-made instructions, scripts, and resources for working with Supabase more accurately and efficiently.
+Details:
+npx skills add supabase/agent-skills
+Code:
+File: Code
+```
+npx skills add supabase/agent-skills
+```
+
+
+
+

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sales Dashboard{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/style.css') }}">
+  <script defer src="{{ url_for('static', path='/js/analytics.js') }}"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('dashboard_index') }}">Sales Assistant</a>
+    <nav>
+      <a href="{{ url_for('dashboard_index') }}">Dashboard</a>
+      <a href="{{ url_for('prospect_list') }}">Prospects</a>
+      <a href="{{ url_for('templates_manager') }}">Templates</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    Instagram Cold DM AI Assistant
+  </footer>
+</body>
+</html>

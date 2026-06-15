@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Conversation{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Conversation</p>
+      <h1>{{ prospect.instagram_username }}</h1>
+      {% if prospect.display_name %}<p class="muted">{{ prospect.display_name }}</p>{% endif %}
+    </div>
+    <a class="button secondary" href="{{ url_for('prospect_list') }}">Back to prospects</a>
+  </div>
+
+  <div class="detail-grid">
+    <article class="detail-card">
+      <span>Current status</span>
+      <strong>{{ prospect.status }}</strong>
+    </article>
+    <article class="detail-card">
+      <span>Tags</span>
+      <div class="tag-row">
+        {% for tag in prospect.tags_list %}<span class="tag">{{ tag }}</span>{% endfor %}
+        {% if not prospect.tags_list %}<span class="muted">No tags</span>{% endif %}
+      </div>
+    </article>
+    <article class="detail-card">
+      <span>Active template</span>
+      {% if prospect.active_template %}
+        <strong>{{ prospect.active_template.template_name }} v{{ prospect.active_template.version }} ({{ prospect.active_template.template_status or 'active' }})</strong>
+      {% else %}
+        <strong>None</strong>
+      {% endif %}
+    </article>
+    <article class="detail-card">
+      <span>Notes</span>
+      <p>{{ prospect.notes or 'No notes yet.' }}</p>
+    </article>
+  </div>
+</section>
+
+<section class="grid-two">
+  <div class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Current state</p>
+        <h2>Status, tags, and notes</h2>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('update_prospect_status', prospect_id=prospect.id) }}" class="stacked-form" data-query-form>
+      <label>
+        Status
+        <select name="status" required>
+          <option value="greeting_sent" {% if prospect.status == 'greeting_sent' %}selected{% endif %}>greeting_sent</option>
+          <option value="template_sent" {% if prospect.status == 'template_sent' %}selected{% endif %}>template_sent</option>
+          <option value="seen_only" {% if prospect.status == 'seen_only' %}selected{% endif %}>seen_only</option>
+          <option value="replied" {% if prospect.status == 'replied' %}selected{% endif %}>replied</option>
+          <option value="ignored" {% if prospect.status == 'ignored' %}selected{% endif %}>ignored</option>
+          <option value="engaged" {% if prospect.status == 'engaged' %}selected{% endif %}>engaged</option>
+          <option value="interested" {% if prospect.status == 'interested' %}selected{% endif %}>interested</option>
+          <option value="hot_lead" {% if prospect.status == 'hot_lead' %}selected{% endif %}>hot_lead</option>
+          <option value="converted" {% if prospect.status == 'converted' %}selected{% endif %}>converted</option>
+          <option value="not_interested" {% if prospect.status == 'not_interested' %}selected{% endif %}>not_interested</option>
+          <option value="auto_reply" {% if prospect.status == 'auto_reply' %}selected{% endif %}>auto_reply</option>
+        </select>
+      </label>
+      <button type="submit">Update status</button>
+    </form>
+
+    <form method="post" action="{{ url_for('update_prospect_tags', prospect_id=prospect.id) }}" class="stacked-form" data-query-form>
+      <label>
+        Tags
+        <input type="text" name="tags" value="{{ prospect.tags_csv }}" placeholder="vip, followup, hot">
+      </label>
+      <button type="submit">Update tags</button>
+    </form>
+
+    <form method="post" action="{{ url_for('update_prospect_notes', prospect_id=prospect.id) }}" class="stacked-form" data-query-form>
+      <label>
+        Notes
+        <textarea name="notes" rows="5" placeholder="Add internal notes">{{ prospect.notes or '' }}</textarea>
+      </label>
+      <button type="submit">Save notes</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Manual actions</p>
+        <h2>Outreach state</h2>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('mark_greeting_sent', prospect_id=prospect.id) }}" class="inline-form">
+      <button type="submit">Mark greeting sent</button>
+    </form>
+
+    <form method="post" action="{{ url_for('mark_template_sent', prospect_id=prospect.id) }}" class="stacked-form" data-query-form>
+      <label>
+        Template version
+        <select name="template_version_id" required {% if not templates %}disabled{% endif %}>
+          {% for template in templates %}
+            {% for version in template.versions %}
+            <option value="{{ version.id }}" {% if prospect.active_template and prospect.active_template.id == version.id %}selected{% endif %}>
+              {{ template.name }} v{{ version.version }}
+            </option>
+            {% endfor %}
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit" {% if not templates %}disabled{% endif %}>Mark template sent</button>
+    </form>
+
+    <div class="metric-list">
+      <div><span>Greeting sent</span><strong>{{ prospect.greeting_sent_at_display or 'Not sent' }}</strong></div>
+      <div><span>Template sent</span><strong>{{ prospect.template_sent_at_display or 'Not sent' }}</strong></div>
+      <div><span>First reply</span><strong>{{ prospect.first_reply_at_display or 'Not replied' }}</strong></div>
+      <div><span>Last message</span><strong>{{ prospect.last_message_at_display or 'Never' }}</strong></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Conversation history</p>
+      <h2>Messages</h2>
+    </div>
+  </div>
+  <div class="conversation">
+    {% for message in messages %}
+    <article class="message {{ message.direction }}">
+      <header>
+        <strong>{{ 'Prospect' if message.direction == 'incoming' else 'You' }}</strong>
+        <span>{{ message.sent_at_display }}</span>
+      </header>
+      <p>{{ message.body }}</p>
+      <footer>
+        {% if message.delivered_at_display %}<span>Delivered {{ message.delivered_at_display }}</span>{% endif %}
+        {% if message.seen_at_display %}<span>Seen {{ message.seen_at_display }}</span>{% endif %}
+      </footer>
+    </article>
+    {% else %}
+    <p class="muted">No messages for this prospect.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Analytics results</p>
+      <h2>Latest classifications</h2>
+    </div>
+    <form method="post" action="{{ url_for('run_analytics') }}" class="inline-form" data-analytics-run>
+      <input type="hidden" name="batch_size" value="1">
+      <input type="hidden" name="max_prospects" value="1">
+      <button type="submit">Run analytics job</button>
+    </form>
+  </div>
+  <div class="analytics-cards">
+    {% for result in analytics_results %}
+    <article class="analytics-card">
+      <strong>{{ result.classification or 'Needs follow-up' }}</strong>
+      <span>Interest {{ result.interest_level or 'n/a' }}/5</span>
+      <span>Buying intent: {{ result.buying_intent }}</span>
+      <span>Signal: {{ result.validation_signal or 'neutral' }}</span>
+      <p>{{ result.analyzed_at_display }}</p>
+    </article>
+    {% else %}
+    <p class="muted">No analytics results yet.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

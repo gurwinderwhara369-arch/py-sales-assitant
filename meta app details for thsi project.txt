@@ -1,0 +1,26 @@
+
+Welcome to the Instagram API
+Begin using the Instagram API to create, publish, and manage content. You can also interact with users by sending and receiving messages, as well as moderating comments. Learn more
+If you want to be able to track hashtags and insights, switch to the API setup with Facebook login.
+Instagram app name
+market test for mymua-IG
+Instagram app ID
+929337986590416
+Instagram app secret
+Instagram app secret
+e08e42bc15644cb6f5fbc96e7086f303
+e08e42bc15644cb6f5fbc96e7086f303
+
+
+Token generated
+
+edits_pro_studio
+17841468727066204
+For security reasons, this token will only be displayed once. Please keep it secure. If it gets lost, you'll need to create a new one. Anyone could potentially use this token to impersonate this account, depending on the privacy settings of your app. If you want to remove or manange permissions for your tokens, go to Instagram Apps and Websites settings.
+
+I understand
+Access token
+IGAANNOlyRJtBBZAFlRWTlLbEE0WnRFQjZAyajhDREk5amJlZAWRYQWVtc0p1SUEyUVZAnSzNLUE52a1JTeDFWU1ZADakRfU1Q3VnJnQTA4M3JpeC0tQWZAKZAUxEOW1GZAUpiWWNXeWlwNVJ0RmlJbzE3MkVJWjIybmdPNHhYMkNNcXBzOAZDZD
+To protect your security, only share this token with app developers you trust.
+
+IGAANNOlyRJtBBZAFlRWTlLbEE0WnRFQjZAyajhDREk5amJlZAWRYQWVtc0p1SUEyUVZAnSzNLUE52a1JTeDFWU1ZADakRfU1Q3VnJnQTA4M3JpeC0tQWZAKZAUxEOW1GZAUpiWWNXeWlwNVJ0RmlJbzE3MkVJWjIybmdPNHhYMkNNcXBzOAZDZD

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Prospects{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Prospect list</p>
+      <h1>Manage outreach conversations</h1>
+    </div>
+  </div>
+
+  <form method="get" class="filters">
+    <label>
+      Search
+      <input type="search" name="search" value="{{ search or '' }}" placeholder="username, name, notes">
+    </label>
+    <label>
+      Status
+      <input type="text" name="status" value="{{ status or '' }}" placeholder="engaged, converted">
+    </label>
+    <label>
+      Tag
+      <input type="text" name="tag" value="{{ tag or '' }}" placeholder="vip, followup">
+    </label>
+    <label>
+      Limit
+      <input type="number" name="limit" value="{{ limit }}" min="1" max="200">
+    </label>
+    <input type="hidden" name="offset" value="0">
+    <button type="submit">Filter</button>
+    <a class="button secondary" href="{{ url_for('prospect_list') }}">Clear</a>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Metrics</p>
+      <h2>Campaign summary</h2>
+    </div>
+    <a class="button secondary" href="{{ url_for('dashboard_index') }}">Summary</a>
+  </div>
+  <div class="metrics-grid compact">
+    <article class="metric"><span>Sends</span><strong>{{ metrics.total_sends }}</strong></article>
+    <article class="metric"><span>Replies</span><strong>{{ metrics.total_replies }}</strong></article>
+    <article class="metric"><span>Reply rate</span><strong>{{ metrics.reply_rate }}%</strong></article>
+    <article class="metric"><span>Converted</span><strong>{{ metrics.total_converted }}</strong></article>
+    <article class="metric"><span>Conversion rate</span><strong>{{ metrics.conversion_rate }}%</strong></article>
+    <article class="metric"><span>Demand</span><strong>{{ metrics.market_demand_signal }}</strong></article>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Prospect</th>
+          <th>Status</th>
+          <th>Tags</th>
+          <th>Template</th>
+          <th>First reply</th>
+          <th>Last activity</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for prospect in prospects %}
+        <tr>
+          <td>
+            <strong>{{ prospect.instagram_username }}</strong>
+            {% if prospect.display_name %}<br><span class="muted">{{ prospect.display_name }}</span>{% endif %}
+          </td>
+          <td><span class="pill">{{ prospect.status }}</span></td>
+          <td>
+            {% for tag in prospect.tags_list %}<span class="tag">{{ tag }}</span>{% endfor %}
+            {% if not prospect.tags_list %}<span class="muted">No tags</span>{% endif %}
+          </td>
+          <td>{% if prospect.active_template %}{{ prospect.active_template.template_name }} v{{ prospect.active_template.version }} ({{ prospect.active_template.template_status or 'active' }}){% else %}—{% endif %}</td>
+          <td>{{ prospect.first_reply_at_display or 'Not replied' }}</td>
+          <td>{{ prospect.last_message_at_display or 'Never' }}</td>
+          <td>
+            <a class="button small" href="{{ url_for('conversation', prospect_id=prospect.id) }}">Open</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7">No prospects match the current filters.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    {% if offset > 0 %}
+    <a class="button secondary" href="{{ url_for('prospect_list', offset=0, limit=limit, status=status or '', tag=tag or '', search=search or '') }}">First</a>
+    <a class="button secondary" href="{{ url_for('prospect_list', offset=(offset - limit), limit=limit, status=status or '', tag=tag or '', search=search or '') }}">Previous</a>
+    {% endif %}
+    {% if prospects|length == limit %}
+    <a class="button secondary" href="{{ url_for('prospect_list', offset=(offset + limit), limit=limit, status=status or '', tag=tag or '', search=search or '') }}">Next</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

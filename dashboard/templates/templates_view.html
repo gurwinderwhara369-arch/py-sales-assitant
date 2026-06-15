@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Templates{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Template manager</p>
+    <h1>Template versions and performance</h1>
+    <p>Create cold DM templates, add immutable versions, archive old templates, and review reply/conversion rates.</p>
+  </div>
+</section>
+
+<section class="grid-two">
+  <div class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Create template</p>
+        <h2>New outreach copy</h2>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('create_template') }}" class="stacked-form" data-query-form>
+      <label>
+        Name
+        <input type="text" name="name" required placeholder="Intro offer v1">
+      </label>
+      <label>
+        Body
+        <textarea name="body" required rows="6" placeholder="Write the message body"></textarea>
+      </label>
+      <button type="submit">Create template</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Analytics controls</p>
+        <h2>Recalculate dashboard metrics</h2>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('run_analytics') }}" class="stacked-form" data-analytics-run>
+      <label>
+        Batch size
+        <input type="number" name="batch_size" value="25" min="1" max="100">
+      </label>
+      <input type="hidden" name="max_prospects" value="100">
+      <button type="submit">Run analytics</button>
+    </form>
+    <button type="button" data-metrics-refresh class="button secondary">Refresh metrics</button>
+    <pre class="result-box" data-analytics-result></pre>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Templates</p>
+      <h2>Versions, reply rates, and conversion rates</h2>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Status</th>
+          <th>Version</th>
+          <th>Version status</th>
+          <th>Sends</th>
+          <th>Seen</th>
+          <th>Replies</th>
+          <th>Reply rate</th>
+          <th>Conversions</th>
+          <th>Conversion rate</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for template in templates %}
+        <tr>
+          <td>
+            <strong>{{ template.name }}</strong>
+            <form method="post" action="{{ url_for('create_template_version') }}" class="mini-form" data-query-form>
+              <input type="hidden" name="template_id" value="{{ template.id }}">
+              <textarea name="body" rows="2" placeholder="New version body" required></textarea>
+              <button type="submit">Create version</button>
+            </form>
+          </td>
+          <td><span class="pill">{{ template.status }}</span></td>
+          <td colspan="9">
+            {% for version in template.versions %}
+            <div class="version-row">
+              <span>v{{ version.version }}</span>
+              <span class="pill">{{ version.status or 'active' }}</span>
+              <span>{{ version.body|truncate(120) }}</span>
+              <span>{{ version.total_sends }} sends</span>
+              <span>{{ version.total_seen }} seen</span>
+              <span>{{ version.total_replies }} replies</span>
+              <span>{{ version.reply_rate }}% reply</span>
+              <span>{{ version.conversion_rate }}% conversion</span>
+              <span>{{ version.created_at_display }}</span>
+            </div>
+            {% else %}
+            <span class="muted">No versions yet.</span>
+            {% endfor %}
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('archive_template') }}" data-query-form>
+              <input type="hidden" name="template_id" value="{{ template.id }}">
+              <button type="submit" {% if template.status == 'archived' %}disabled{% endif %}>Archive</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="11">No templates found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Recent analytics jobs</p>
+      <h2>Manual job history</h2>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Processed</th>
+          <th>Started</th>
+          <th>Completed</th>
+          <th>Error</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in recent_jobs %}
+        <tr>
+          <td><span class="pill">{{ job.status }}</span></td>
+          <td>{{ job.prospects_processed }}</td>
+          <td>{{ job.started_at_display }}</td>
+          <td>{{ job.completed_at_display }}</td>
+          <td>{{ job.error_msg or '' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5">No analytics jobs found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

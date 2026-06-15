@@ -1,0 +1,22 @@
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+import config
+from dashboard import router as dashboard_router
+from instagram import router as instagram_router
+
+
+app = FastAPI(title=config.get_settings().app_name)
+
+app.mount(
+    "/static",
+    StaticFiles(directory=config.BASE_DIR / "dashboard" / "static"),
+    name="static",
+)
+app.include_router(dashboard_router)
+app.include_router(instagram_router)
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}

@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Summary{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Dashboard summary</p>
+    <h1>Outreach performance</h1>
+    <p>Track sends, replies, conversions, validation signals, and recent prospect activity from one FastAPI dashboard.</p>
+  </div>
+  <form method="post" action="{{ url_for('run_analytics') }}" class="analytics-form" data-analytics-run>
+    <label>
+      Batch size
+      <input type="number" name="batch_size" value="25" min="1" max="100">
+    </label>
+      <input type="hidden" name="max_prospects" value="100">
+      <button type="submit">Run analytics</button>
+
+  </form>
+</section>
+
+<section class="metrics-grid">
+  <article class="metric">
+    <span>Total sends</span>
+    <strong>{{ metrics.total_sends }}</strong>
+  </article>
+  <article class="metric">
+    <span>Seen</span>
+    <strong>{{ metrics.total_seen }}</strong>
+  </article>
+  <article class="metric">
+    <span>Replies</span>
+    <strong>{{ metrics.total_replies }}</strong>
+  </article>
+  <article class="metric">
+    <span>Reply rate</span>
+    <strong>{{ metrics.reply_rate }}%</strong>
+  </article>
+  <article class="metric">
+    <span>Engaged</span>
+    <strong>{{ metrics.total_engaged }}</strong>
+  </article>
+  <article class="metric">
+    <span>Interested</span>
+    <strong>{{ metrics.total_interested }}</strong>
+  </article>
+  <article class="metric">
+    <span>Converted</span>
+    <strong>{{ metrics.total_converted }}</strong>
+  </article>
+  <article class="metric">
+    <span>Conversion rate</span>
+    <strong>{{ metrics.conversion_rate }}%</strong>
+  </article>
+  <article class="metric">
+    <span>Demand signal</span>
+    <strong>{{ metrics.market_demand_signal }}</strong>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Analytics controls</p>
+      <h2>Manual analytics job</h2>
+    </div>
+    <button type="button" data-metrics-refresh>Refresh metrics</button>
+  </div>
+  <pre class="result-box" data-analytics-result></pre>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Recent prospects</p>
+      <h2>Latest activity</h2>
+    </div>
+    <a class="button secondary" href="{{ url_for('prospect_list') }}">View all</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Prospect</th>
+          <th>Status</th>
+          <th>Tags</th>
+          <th>Last message</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for prospect in recent_prospects %}
+        <tr>
+          <td><a href="{{ url_for('conversation', prospect_id=prospect.id) }}">{{ prospect.instagram_username }}</a></td>
+          <td><span class="pill">{{ prospect.status }}</span></td>
+          <td>{% for tag in prospect.tags_list %}<span class="tag">{{ tag }}</span>{% endfor %}</td>
+          <td>{{ prospect.last_message_at_display }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4">No prospects found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Template performance</p>
+      <h2>Reply and conversion rates</h2>
+    </div>
+    <a class="button secondary" href="{{ url_for('templates_manager') }}">Manage templates</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Template</th>
+          <th>Version</th>
+          <th>Sends</th>
+          <th>Seen</th>
+          <th>Replies</th>
+          <th>Reply rate</th>
+          <th>Conversions</th>
+          <th>Conversion rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for template in templates %}
+          {% for version in template.versions %}
+          <tr>
+            <td>{{ template.name }}</td>
+            <td>v{{ version.version }}</td>
+            <td>{{ version.total_sends }}</td>
+            <td>{{ version.total_seen }}</td>
+            <td>{{ version.total_replies }}</td>
+            <td>{{ version.reply_rate }}%</td>
+            <td>{{ version.total_conversions }}</td>
+            <td>{{ version.conversion_rate }}%</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+        <tr>
+          <td colspan="8">No templates found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Analytics jobs</p>
+      <h2>Recent runs</h2>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Processed</th>
+          <th>Started</th>
+          <th>Completed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in recent_jobs %}
+        <tr>
+          <td><span class="pill">{{ job.status }}</span></td>
+          <td>{{ job.prospects_processed }}</td>
+          <td>{{ job.started_at_display }}</td>
+          <td>{{ job.completed_at_display }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4">No analytics jobs found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

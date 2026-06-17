@@ -43,15 +43,16 @@ Personal-use Instagram cold DM assistant for market validation. The system recei
 | `APP_ENV` | Runtime environment, for example `development` or `production`. |
 | `DEBUG` | Enables debug behavior when set to `true`. |
 | `BASE_URL` | Public base URL for the deployed app. |
-| `DASHBOARD_USERNAME` | Optional dashboard Basic Auth username. |
-| `DASHBOARD_PASSWORD` | Optional dashboard Basic Auth password. If both dashboard credentials are set, the dashboard requires Basic auth; otherwise it accepts localhost/private IP requests only. |
 | `WEBHOOK_VERIFY_TOKEN` | Token used to verify Instagram webhook subscription requests. |
 | `WEBHOOK_PATH` | Local webhook path. Default is `/instagram/webhook`. |
 | `SUPABASE_URL` | Supabase project URL. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key. Keep this private. |
-| `INSTAGRAM_VERIFY_TOKEN` | Meta webhook verify token. |
+| `META_APP_ID` | Meta Developer App ID used by Instagram webhooks and Graph API setup. |
+| `INSTAGRAM_PAGE_ID` | Facebook Page ID connected to the Instagram Business Account. |
+| `INSTAGRAM_BUSINESS_ACCOUNT_ID` | Instagram Business Account ID. |
+| `INSTAGRAM_VERIFY_TOKEN` | Meta webhook verify token. The dashboard settings form also mirrors this value to `WEBHOOK_VERIFY_TOKEN`. |
 | `INSTAGRAM_PAGE_ACCESS_TOKEN` | Meta Page access token for Instagram messaging APIs. |
-| `INSTAGRAM_APP_SECRET` | Meta app secret. |
+| `INSTAGRAM_APP_SECRET` | Meta app secret used to verify webhook POST signatures. |
 | `GOOGLE_API_KEY` | Google AI Platform API key. |
 | `GOOGLE_AI_ENDPOINT` | Optional generateContent endpoint template. Default is `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`. |
 | `GOOGLE_AI_MODEL` | AI model name. Default is `gemma-4-31b`. |
@@ -111,6 +112,16 @@ https://YOUR_DOMAIN/instagram/webhook
 ```
 
 The dashboard is protected when `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD` are set. If those are omitted, dashboard access is limited to localhost/private IP requests.
+
+## Smoke test
+
+Run the reusable smoke test using smoke environment values. It does not intentionally mutate `.env` or real Supabase data:
+
+```bash
+python scripts/smoke_test.py
+```
+
+The script starts Uvicorn on `127.0.0.1:8010`, runs `compileall` and module imports, verifies `/health`, dashboard login/session flow, `/dashboard/settings`, static CSS/JS assets, webhook GET verification, valid and invalid Meta webhook signatures, and burst message grouping.
 
 ## Dashboard workflow
 

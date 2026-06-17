@@ -2,13 +2,14 @@ import asyncio
 import inspect
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import TypeVar
+from typing import Any, TypeAlias, TypeVar
 
 
 DEFAULT_BURST_WAIT_SECONDS = 4.0
 DEFAULT_BURST_MAX_MESSAGES = 20
 
 T = TypeVar("T")
+BurstRawPart: TypeAlias = dict[str, Any]
 Callback = Callable[..., Awaitable[None]]
 _POSITIONAL_PARAMETER_KINDS = {
     inspect.Parameter.POSITIONAL_ONLY,
@@ -20,7 +21,33 @@ _POSITIONAL_PARAMETER_KINDS = {
 class BurstFlushResult:
     prospect_id: str
     grouped_body: str
-    raw_parts: list[str]
+    raw_parts: list[BurstRawPart]
+
+
+def _normalise_sent_at(sent_at: object | None) -> object | None:
+    if sent_at is None:
+        return None
+
+    isoformat = getattr(sent_at, "isoformat", None)
+    if callable(isoformat):
+        try:
+            return isoformat()
+        except Exception:
+            return sent_at
+
+    return sent_at
+
+
+def _build_raw_part(
+    body: str,
+    instagram_msg_id: str | None,
+    sent_at: object | None,
+) -> BurstRawPart:
+    return {
+        "id": str(instagram_msg_id) if instagram_msg_id is not None else None,
+        "body": str(body),
+        "sent_at": _normalise_sent_at(sent_at),
+    }
 
 
 def _configured_value(name: str, default: T) -> T:
@@ -82,7 +109,7 @@ class BurstMessageHandler:
         self._callback_accepts_flush_result = _callback_accepts_flush_result(
             self.process_callback,
         )
-        self._buffers: dict[str, list[str]] = {}
+        self._buffers: dict[str, list[BurstRawPart]] = {}
         self._timers: dict[str, asyncio.Task[None]] = {}
         self._lock = asyncio.Lock()
 
@@ -98,11 +125,9 @@ class BurstMessageHandler:
         instagram_msg_id: str | None = None,
         sent_at: object | None = None,
     ) -> None:
-        del instagram_msg_id, sent_at
-
         async with self._lock:
             buffer = self._buffers.setdefault(prospect_id, [])
-            buffer.append(str(body))
+            buffer.append(_build_raw_part(body, instagram_msg_id, sent_at))
             self._cancel_timer(prospect_id)
 
             if len(buffer) >= self.max_messages:
@@ -156,7 +181,7 @@ class BurstMessageHandler:
         raw_parts = self._buffers.pop(prospect_id, [])
         return BurstFlushResult(
             prospect_id=prospect_id,
-            grouped_body="\n\n".join(raw_parts),
+            grouped_body="\n\n".join(str(part.get("body") or "") for part in raw_parts),
             raw_parts=list(raw_parts),
         )
 
@@ -207,7 +232,7 @@ class BurstMessageHandler:
 async def process_prospect_reply(
     prospect_id: str,
     grouped_body: str,
-    raw_parts: list[str],
+    raw_parts: list[str | BurstRawPart],
 ) -> None:
     from ai.pipeline import process_prospect_reply as pipeline_process_prospect_reply
 

@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 
 import config
 from burst.handler import BURST_HANDLER
@@ -249,7 +250,7 @@ async def instagram_webhook_verify(request: Request) -> str:
     if challenge is None:
         raise HTTPException(status_code=400, detail="Missing webhook challenge")
 
-    return challenge
+    return PlainTextResponse(content=challenge)
 
 
 @router.post("/instagram/webhook")

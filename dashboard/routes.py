@@ -3,13 +3,19 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
+import hashlib
 import hmac
 import ipaddress
+import json
+import re
+import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote, urlencode
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+import requests
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
@@ -18,11 +24,16 @@ from db import messages as db_messages
 from db import metrics as db_metrics
 from db import prospects as db_prospects
 from db import templates as db_templates
-from db.client import response_data, table
+from db.client import get_client, response_data, table
 from jobs.analytics_job import run_analytics_job as run_dashboard_analytics_job
 from utils.jsonify import jsonify
 
 import config
+
+
+DASHBOARD_SESSION_COOKIE = "dashboard_session"
+DASHBOARD_SESSION_MAX_AGE_SECONDS = 14 * 24 * 60 * 60
+ENV_ASSIGNMENT_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$")
 
 
 def _is_local_or_private_request(request: Request) -> bool:
@@ -62,15 +73,65 @@ def _verify_basic_auth(request: Request, username: str, password: str) -> bool:
     )
 
 
+def _dashboard_session_secret() -> bytes:
+    settings = config.get_settings()
+    return f"{settings.app_env}:{settings.dashboard.username}:{settings.dashboard.password}".encode()
+
+
+def _sign_dashboard_session(username: str) -> str:
+    now = int(time.time())
+    unsigned = base64.urlsafe_b64encode(f"{username}:{now}".encode()).rstrip(b"=").decode()
+    signature = hmac.new(_dashboard_session_secret(), unsigned.encode(), hashlib.sha256).hexdigest()
+    return f"{unsigned}.{signature}"
+
+
+def _verify_dashboard_session(request: Request) -> bool:
+    token = request.cookies.get(DASHBOARD_SESSION_COOKIE)
+    if not token:
+        return False
+
+    unsigned, _, signature = token.partition(".")
+    if not unsigned or not signature:
+        return False
+
+    expected_signature = hmac.new(_dashboard_session_secret(), unsigned.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected_signature, signature):
+        return False
+
+    try:
+        padded = unsigned + "=" * (-len(unsigned) % 4)
+        decoded = base64.urlsafe_b64decode(padded.encode()).decode()
+    except (binascii.Error, UnicodeDecodeError, ValueError):
+        return False
+
+    username, _, issued_at = decoded.partition(":")
+    if not username or not issued_at:
+        return False
+
+    try:
+        issued = int(issued_at)
+    except ValueError:
+        return False
+
+    return time.time() - issued <= DASHBOARD_SESSION_MAX_AGE_SECONDS
+
+
 def _require_dashboard_access(request: Request) -> None:
     settings = config.get_settings()
+    if _verify_dashboard_session(request):
+        return
+
     if settings.dashboard.username and settings.dashboard.password:
         if not _verify_basic_auth(
             request,
             settings.dashboard.username,
             settings.dashboard.password,
         ):
-            raise HTTPException(status_code=403, detail="Invalid dashboard credentials")
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid dashboard credentials",
+                headers={"WWW-Authenticate": 'Basic realm="Instagram Cold DM Dashboard"'},
+            )
         return
 
     if not _is_local_or_private_request(request):
@@ -79,6 +140,11 @@ def _require_dashboard_access(request: Request) -> None:
 
 router = APIRouter(
     prefix="/dashboard",
+    tags=["dashboard"],
+    dependencies=[Depends(_require_dashboard_access)],
+)
+instagram_oauth_router = APIRouter(
+    prefix="/instagram",
     tags=["dashboard"],
     dependencies=[Depends(_require_dashboard_access)],
 )
@@ -92,7 +158,50 @@ env = Environment(
 
 def _render(template_name: str, **context: Any) -> HTMLResponse:
     template = env.get_template(template_name)
+    request = context.get("request")
+    if isinstance(request, Request):
+        template.globals["url_for"] = request.url_for
     return HTMLResponse(template.render(**context))
+
+
+auth_router = APIRouter(prefix="/dashboard", tags=["dashboard"])
+
+
+@auth_router.get("/login", include_in_schema=False)
+async def dashboard_login(request: Request) -> HTMLResponse:
+    if _verify_dashboard_session(request):
+        return RedirectResponse(url="/dashboard", status_code=303)
+    return _render("login.html", request=request)
+
+
+@auth_router.post("/login", include_in_schema=False)
+async def dashboard_login_submit(request: Request) -> Response:
+    form = await request.form()
+    username = str(form.get("username") or "").strip()
+    password = str(form.get("password") or "")
+    settings = config.get_settings()
+
+    if not username or not password or not hmac.compare_digest(username, settings.dashboard.username or "") or not hmac.compare_digest(password, settings.dashboard.password or ""):
+        return _render("login.html", request=request, error="Invalid username or password")
+
+    token = _sign_dashboard_session(username)
+    response = RedirectResponse(url="/dashboard", status_code=303)
+    response.set_cookie(
+        DASHBOARD_SESSION_COOKIE,
+        token,
+        max_age=DASHBOARD_SESSION_MAX_AGE_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+    )
+    return response
+
+
+@auth_router.post("/logout", include_in_schema=False)
+async def dashboard_logout() -> RedirectResponse:
+    response = RedirectResponse(url="/dashboard/login", status_code=303)
+    response.delete_cookie(DASHBOARD_SESSION_COOKIE)
+    return response
 
 
 def _format_datetime(value: Any) -> str:
@@ -173,6 +282,114 @@ def _latest_dashboard_metrics() -> dict[str, Any]:
     )
     row = (response_data(result) or [None])[0]
     return row or db_metrics.calculate_dashboard_metrics()
+
+
+def _mask_secret(value: str | None) -> str:
+    if not value:
+        return "Not set"
+    if len(value) <= 10:
+        return "*" * len(value)
+    return f"{value[:4]}…{value[-4:]}"
+
+
+def _read_env_lines() -> list[str]:
+    env_path = config.BASE_DIR / ".env"
+    if not env_path.exists():
+        return []
+    return env_path.read_text(encoding="utf-8").splitlines()
+
+
+def _parse_env_assignment(line: str) -> tuple[str, str] | None:
+    match = ENV_ASSIGNMENT_RE.match(line)
+    if not match:
+        return None
+    return match.group(1), match.group(2).strip()
+
+
+def _quote_env_value(value: str) -> str:
+    return json.dumps(value)
+
+
+def _set_env_value(key: str, value: str) -> None:
+    if "\n" in value or "\r" in value:
+        raise ValueError(f"Invalid value for {key}: newlines are not allowed")
+
+    lines = _read_env_lines()
+    quoted_value = _quote_env_value(value)
+    updated = False
+    for index, line in enumerate(lines):
+        assignment = _parse_env_assignment(line)
+        if assignment and assignment[0] == key:
+            lines[index] = f"{key}={quoted_value}"
+            updated = True
+            break
+    if not updated:
+        lines.append(f"{key}={quoted_value}")
+    config.BASE_DIR.joinpath(".env").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _save_instagram_oauth_env_values(values: dict[str, str]) -> None:
+    for key, value in values.items():
+        _set_env_value(key, value)
+    config.get_settings.cache_clear()
+    get_client.cache_clear()
+
+
+def _instagram_oauth_error_redirect(error: str) -> RedirectResponse:
+    return RedirectResponse(
+        url=f"/dashboard/settings?message=oauth_error&error={quote(error)}",
+        status_code=303,
+    )
+
+
+def _save_dashboard_env_settings(form: Any) -> None:
+    values = {
+        "META_APP_ID": str(form.get("meta_app_id") or "").strip(),
+        "INSTAGRAM_PAGE_ID": str(form.get("instagram_page_id") or "").strip(),
+        "INSTAGRAM_BUSINESS_ACCOUNT_ID": str(form.get("instagram_business_account_id") or "").strip(),
+        "INSTAGRAM_VERIFY_TOKEN": str(form.get("instagram_verify_token") or "").strip(),
+        "INSTAGRAM_PAGE_ACCESS_TOKEN": str(form.get("instagram_page_access_token") or "").strip(),
+        "INSTAGRAM_APP_SECRET": str(form.get("instagram_app_secret") or "").strip(),
+    }
+    optional_keys = {"META_APP_ID", "INSTAGRAM_PAGE_ID", "INSTAGRAM_BUSINESS_ACCOUNT_ID"}
+    for key, value in values.items():
+        if value or key in optional_keys:
+            _set_env_value(key, value)
+    if values["INSTAGRAM_VERIFY_TOKEN"]:
+        _set_env_value("WEBHOOK_VERIFY_TOKEN", values["INSTAGRAM_VERIFY_TOKEN"])
+
+
+def _instagram_oauth_success_redirect(username: str, user_id: str) -> RedirectResponse:
+    return RedirectResponse(
+        url=f"/dashboard/settings?{urlencode({'auth': 'success', 'account': username, 'id': user_id})}",
+        status_code=303,
+    )
+
+
+def _fetch_instagram_profile() -> dict[str, Any]:
+    settings = config.get_settings()
+    response = requests.get(
+        "https://graph.facebook.com/v20.0/me",
+        params={
+            "fields": "id,name,username,picture.type(large),instagram_business_account{id,username,name,profile_picture_url}",
+            "access_token": settings.instagram.page_access_token,
+        },
+        timeout=15,
+    )
+    if not response.ok:
+        return {"ok": False, "error": response.text}
+    data = response.json()
+    instagram = data.get("instagram_business_account") or {}
+    return {
+        "ok": True,
+        "page_id": data.get("id"),
+        "page_name": data.get("name"),
+        "page_username": data.get("username"),
+        "instagram_business_account_id": instagram.get("id"),
+        "instagram_username": instagram.get("username"),
+        "instagram_name": instagram.get("name"),
+        "instagram_profile_picture_url": instagram.get("profile_picture_url"),
+    }
 
 
 def _recent_prospects(limit: int = 10) -> list[dict[str, Any]]:
@@ -480,6 +697,134 @@ async def templates_manager(request: Request) -> HTMLResponse:
         templates=templates,
         recent_jobs=recent_jobs,
     )
+
+
+@router.get("/settings", name="dashboard_settings")
+async def dashboard_settings(request: Request, message: str | None = None) -> HTMLResponse:
+    settings = config.get_settings()
+    return _render(
+        "settings.html",
+        request=request,
+        settings=settings,
+        mask_secret=_mask_secret,
+        message=message,
+    )
+
+
+@router.post("/settings", name="save_dashboard_settings")
+async def save_dashboard_settings(request: Request) -> RedirectResponse:
+    form = await request.form()
+    _save_dashboard_env_settings(form)
+    return RedirectResponse(url="/dashboard/settings?message=saved", status_code=303)
+
+
+@router.get("/settings/instagram/profile", name="instagram_profile")
+async def instagram_profile() -> JSONResponse:
+    return JSONResponse(jsonify(await asyncio.to_thread(_fetch_instagram_profile)))
+
+
+@instagram_oauth_router.get("/oauth/start", name="instagram_oauth_start")
+async def instagram_oauth_start() -> RedirectResponse:
+    settings = config.get_settings()
+    client_id = settings.instagram.oauth_client_id
+    client_secret = settings.instagram.oauth_client_secret
+    if not client_id or not client_secret:
+        return JSONResponse(
+            status_code=400,
+            content={"detail": "Instagram OAuth client_id and client_secret are required"},
+        )
+
+    redirect_uri = settings.instagram.oauth_redirect_uri or f"{settings.base_url}/instagram/oauth/callback"
+    authorize_url = "https://api.instagram.com/oauth/authorize"
+    query = urlencode(
+        {
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
+            "scope": settings.instagram.oauth_scope or "user_profile",
+            "response_type": "code",
+        }
+    )
+    return RedirectResponse(url=f"{authorize_url}?{query}", status_code=303)
+
+
+@instagram_oauth_router.get("/oauth/callback", name="instagram_oauth_callback")
+async def instagram_oauth_callback(request: Request) -> RedirectResponse:
+    settings = config.get_settings()
+    code = (request.query_params.get("code") or "").replace("#_", "")
+    try:
+        if not code:
+            raise ValueError("Missing Instagram OAuth code")
+        if not settings.instagram.oauth_client_id or not settings.instagram.oauth_client_secret:
+            raise ValueError("Instagram OAuth client_id and client_secret are required")
+
+        redirect_uri = settings.instagram.oauth_redirect_uri or f"{settings.base_url}/instagram/oauth/callback"
+        short_token_response = await asyncio.to_thread(
+            requests.post,
+            "https://api.instagram.com/oauth/access_token",
+            data={
+                "client_id": settings.instagram.oauth_client_id,
+                "client_secret": settings.instagram.oauth_client_secret,
+                "grant_type": "authorization_code",
+                "redirect_uri": redirect_uri,
+                "code": code,
+            },
+            timeout=15,
+        )
+        if not short_token_response.ok:
+            raise ValueError(short_token_response.text or "Instagram short-lived token exchange failed")
+        short_token_data = short_token_response.json()
+        short_access_token = str(short_token_data.get("access_token") or "")
+        if not short_access_token:
+            raise ValueError("Instagram short-lived token response missing access_token")
+
+        long_token_response = await asyncio.to_thread(
+            requests.get,
+            "https://graph.instagram.com/access_token",
+            params={
+                "grant_type": "ig_exchange_token",
+                "client_secret": settings.instagram.oauth_client_secret,
+                "access_token": short_access_token,
+            },
+            timeout=15,
+        )
+        if not long_token_response.ok:
+            raise ValueError(long_token_response.text or "Instagram long-lived token exchange failed")
+        long_token_data = long_token_response.json()
+        long_access_token = str(long_token_data.get("access_token") or "")
+        if not long_access_token:
+            raise ValueError("Instagram long-lived token response missing access_token")
+
+        expires_in = _to_int(long_token_data.get("expires_in"), 0)
+        token_expires_at = str(int(time.time()) + expires_in) if expires_in else ""
+        profile_response = await asyncio.to_thread(
+            requests.get,
+            "https://graph.instagram.com/v24.0/me",
+            params={
+                "fields": "id,user_id,username,account_type",
+                "access_token": long_access_token,
+            },
+            timeout=15,
+        )
+        if not profile_response.ok:
+            raise ValueError(profile_response.text or "Instagram profile fetch failed")
+        profile = profile_response.json()
+        user_id = str(profile.get("user_id") or profile.get("id") or short_token_data.get("user_id") or "")
+        username = str(profile.get("username") or user_id)
+        if not user_id:
+            raise ValueError("Instagram profile response missing id or user_id")
+
+        _save_instagram_oauth_env_values(
+            {
+                "INSTAGRAM_USER_ID": user_id,
+                "INSTAGRAM_USERNAME": username,
+                "INSTAGRAM_TOKEN_TYPE": str(long_token_data.get("token_type") or ""),
+                "INSTAGRAM_TOKEN_EXPIRES_AT": token_expires_at,
+                "INSTAGRAM_OAUTH_ACCESS_TOKEN": long_access_token,
+            }
+        )
+        return _instagram_oauth_success_redirect(username, user_id)
+    except Exception as exc:
+        return _instagram_oauth_error_redirect(str(exc))
 
 
 @router.post("/templates/create", name="create_template")

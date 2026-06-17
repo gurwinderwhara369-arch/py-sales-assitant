@@ -19,11 +19,11 @@ def _row_or_none(result: Any) -> dict[str, Any] | None:
 
 
 
-def _get_prospect_by_instagram_id(recipient_id: str) -> dict[str, Any] | None:
+def _get_prospect_by_instagram_id(prospect_instagram_id: str) -> dict[str, Any] | None:
     result = (
         db.client.table("prospects")
         .select("id", "active_template_id")
-        .eq("instagram_user_id", recipient_id)
+        .eq("instagram_user_id", prospect_instagram_id)
         .limit(1)
         .execute()
     )
@@ -122,15 +122,15 @@ def _increment_template_seen(prospect: Mapping[str, Any]) -> int:
     return 1
 
 
-def handle_read_receipt(recipient_id: str, watermark_ts: Any) -> int:
+def handle_read_receipt(prospect_instagram_id: str, watermark_ts: Any) -> int:
     seen_at = datetime_from_ms(watermark_ts)
     if not seen_at:
         logger.warning("Ignoring Instagram read receipt without watermark")
         return 0
 
-    prospect_row = _get_prospect_by_instagram_id(recipient_id)
+    prospect_row = _get_prospect_by_instagram_id(prospect_instagram_id)
     if not prospect_row:
-        logger.warning("Ignoring Instagram read receipt; no prospect found for %s", recipient_id)
+        logger.warning("Ignoring Instagram read receipt; no prospect found for %s", prospect_instagram_id)
         return 0
 
     prospect = _get_prospect(str(prospect_row["id"]))
@@ -145,7 +145,7 @@ def handle_read_receipt(recipient_id: str, watermark_ts: Any) -> int:
     if not updated:
         return 0
 
-    watermark_key = (recipient_id, seen_at.isoformat())
+    watermark_key = (prospect_instagram_id, seen_at.isoformat())
     if watermark_key in _READ_WATERMARKS:
         return updated
 
@@ -154,15 +154,15 @@ def handle_read_receipt(recipient_id: str, watermark_ts: Any) -> int:
     return updated
 
 
-def handle_delivery_status(recipient_id: str, watermark_ts: Any) -> int:
+def handle_delivery_status(prospect_instagram_id: str, watermark_ts: Any) -> int:
     delivered_at = datetime_from_ms(watermark_ts)
     if not delivered_at:
         logger.warning("Ignoring Instagram delivery status without watermark")
         return 0
 
-    prospect_row = _get_prospect_by_instagram_id(recipient_id)
+    prospect_row = _get_prospect_by_instagram_id(prospect_instagram_id)
     if not prospect_row:
-        logger.warning("Ignoring Instagram delivery status; no prospect found for %s", recipient_id)
+        logger.warning("Ignoring Instagram delivery status; no prospect found for %s", prospect_instagram_id)
         return 0
 
     if not _get_prospect(str(prospect_row["id"])):
@@ -183,21 +183,29 @@ def _status_recipient_id(event: Mapping[str, Any]) -> str | None:
     return str(recipient_id)
 
 
+def _status_sender_id(event: Mapping[str, Any]) -> str | None:
+    sender_id = (event.get("sender") or {}).get("id")
+    if not sender_id:
+        logger.warning("Ignoring Instagram status event without sender.id")
+        return None
+    return str(sender_id)
+
+
 def handle_instagram_status_events(events: Iterable[Mapping[str, Any]]) -> dict[str, int]:
     stats = {"delivered": 0, "seen": 0}
 
     for event in events:
-        recipient_id = _status_recipient_id(event)
-        if not recipient_id:
+        prospect_instagram_id = _status_sender_id(event)
+        if not prospect_instagram_id or not _status_recipient_id(event):
             continue
 
         if "read" in event:
             payload = event.get("read") or {}
-            stats["seen"] += handle_read_receipt(recipient_id, payload.get("watermark"))
+            stats["seen"] += handle_read_receipt(prospect_instagram_id, payload.get("watermark"))
         elif "delivery" in event:
             payload = event.get("delivery") or {}
             stats["delivered"] += handle_delivery_status(
-                recipient_id,
+                prospect_instagram_id,
                 payload.get("watermark") or event.get("timestamp"),
             )
 

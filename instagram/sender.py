@@ -1,3 +1,4 @@
+import time
 from typing import Any
 
 import requests
@@ -11,22 +12,50 @@ GRAPH_API_MESSAGES_URL = "https://graph.facebook.com/v20.0/me/messages"
 MESSAGING_TYPE_RESPONSE = "RESPONSE"
 
 
-def _post(payload: dict[str, Any]) -> dict[str, Any]:
-    try:
-        response = requests.post(
-            GRAPH_API_MESSAGES_URL,
-            headers={
-                "Authorization": f"Bearer {get_settings().instagram.page_access_token}",
-            },
-            json=payload,
-            timeout=10,
-        )
-        response.raise_for_status()
-    except requests.RequestException:
-        logger.exception("Instagram Graph API request failed", extra={"payload": payload})
-        raise
+def _should_retry(status_code: int) -> bool:
+    return status_code in (429, 500, 502, 503, 504)
 
-    return response.json()
+
+def _post(payload: dict[str, Any]) -> dict[str, Any]:
+    max_attempts = 3
+    base_delay = 1.0
+
+    for attempt in range(1, max_attempts + 1):
+        try:
+            response = requests.post(
+                GRAPH_API_MESSAGES_URL,
+                headers={
+                    "Authorization": f"Bearer {get_settings().instagram.page_access_token}",
+                },
+                json=payload,
+                timeout=10,
+            )
+
+            if response.status_code == 200:
+                return response.json()
+
+            if not _should_retry(response.status_code) or attempt == max_attempts:
+                logger.exception(
+                    "Instagram Graph API request failed",
+                    extra={"payload": payload, "status_code": response.status_code},
+                )
+                response.raise_for_status()
+
+        except requests.RequestException:
+            if attempt == max_attempts:
+                logger.exception("Instagram Graph API request failed after retries", extra={"payload": payload})
+                raise
+
+        delay = base_delay * (2 ** (attempt - 1))
+        logger.warning(
+            "Instagram Graph API attempt %d/%d failed, retrying in %.1fs",
+            attempt,
+            max_attempts,
+            delay,
+        )
+        time.sleep(delay)
+
+    raise RuntimeError("Instagram Graph API request exhausted retries")
 
 
 def send_instagram_message(recipient_id: str, text: str) -> dict[str, Any]:

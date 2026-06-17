@@ -1,6 +1,7 @@
 import ipaddress
 import os
 import re
+import time
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
@@ -115,30 +116,54 @@ def _extract_reply_text(response_data: dict[str, Any]) -> str:
     return "\n".join(texts)
 
 
+def _should_retry(status_code: int) -> bool:
+    return status_code in (429, 500, 502, 503, 504)
+
+
 def generate_reply(context_text: str) -> str:
     settings = get_settings()
-    response = requests.post(
-        _endpoint_url(settings.ai.model),
-        headers={"X-Goog-API-Key": settings.ai.google_api_key},
-        json=_request_payload(context_text),
-        timeout=30,
-    )
+    max_attempts = 3
+    base_delay = 1.0
 
-    try:
-        response.raise_for_status()
-    except requests.RequestException:
-        logger.exception(
-            "Google AI generateContent request failed",
-            extra={
-                "status_code": response.status_code,
-                "response_body": response.text[:1000],
-            },
+    for attempt in range(1, max_attempts + 1):
+        try:
+            response = requests.post(
+                _endpoint_url(settings.ai.model),
+                headers={"X-Goog-API-Key": settings.ai.google_api_key},
+                json=_request_payload(context_text),
+                timeout=30,
+            )
+
+            if response.status_code == 200:
+                try:
+                    data = response.json()
+                except ValueError as exc:
+                    raise RuntimeError("Google AI response was not valid JSON") from exc
+                return _clean_reply_text(_extract_reply_text(data))
+
+            if not _should_retry(response.status_code) or attempt == max_attempts:
+                logger.exception(
+                    "Google AI generateContent request failed",
+                    extra={
+                        "status_code": response.status_code,
+                        "response_body": response.text[:1000],
+                    },
+                )
+                response.raise_for_status()
+
+        except requests.RequestException as exc:
+            if attempt == max_attempts:
+                logger.exception("Google AI generateContent request failed after retries")
+                raise
+
+        delay = base_delay * (2 ** (attempt - 1))
+        logger.warning(
+            "Google AI request attempt %d/%d failed, retrying in %.1fs",
+            attempt,
+            max_attempts,
+            delay,
+            extra={"prospect_context": context_text[:100]},
         )
-        raise
+        time.sleep(delay)
 
-    try:
-        data = response.json()
-    except ValueError as exc:
-        raise RuntimeError("Google AI response was not valid JSON") from exc
-
-    return _clean_reply_text(_extract_reply_text(data))
+    raise RuntimeError("Google AI request exhausted retries")

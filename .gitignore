@@ -1,4 +1,5 @@
 .env
+.secrets
 .env.*
 !.env.example
 __pycache__/
@@ -8,6 +9,7 @@ __pycache__/
 .mypy_cache/
 .venv/
 venv/
+supabase/.temp/
 .envrc
 .DS_Store
 .idea/

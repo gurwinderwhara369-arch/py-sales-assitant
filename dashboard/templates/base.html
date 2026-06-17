@@ -4,17 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Sales Dashboard{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', path='/css/style.css') }}">
-  <script defer src="{{ url_for('static', path='/js/analytics.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/style.css') }}?v=202606161014">
+  <script defer src="{{ url_for('static', path='/js/analytics.js') }}?v=202606161014"></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('dashboard_index') }}">Sales Assistant</a>
+    <a class="brand" href="{{ url_for('dashboard_index') }}">
+      <span class="brand-mark">IG</span>
+      <span>
+        <strong>MyMua Outreach</strong>
+        <small>Private command center</small>
+      </span>
+    </a>
     <nav>
-      <a href="{{ url_for('dashboard_index') }}">Dashboard</a>
+      <a href="{{ url_for('dashboard_index') }}">Overview</a>
       <a href="{{ url_for('prospect_list') }}">Prospects</a>
       <a href="{{ url_for('templates_manager') }}">Templates</a>
+      <a href="{{ url_for('dashboard_settings') }}">Settings</a>
     </nav>
+    <form method="post" action="{{ url_for('dashboard_logout') }}" class="logout-form">
+      <button type="submit" class="ghost-button">Log out</button>
+    </form>
   </header>
 
   <main class="page">

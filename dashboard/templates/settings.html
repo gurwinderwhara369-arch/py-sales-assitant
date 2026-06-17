@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Instagram Settings{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Instagram connection</p>
+    <h1>Callback URL, Instagram ID, and Meta setup</h1>
+    <p>Use this page to connect the Instagram Business Account, Page ID, Meta App ID, verify token, and the exact callback URL for the private dashboard.</p>
+  </div>
+  <a class="button secondary" href="{{ settings.webhook_url }}" target="_blank" rel="noopener">Open webhook URL</a>
+</section>
+
+{% if message == 'saved' %}
+<section class="success-box">Settings saved. Restart the server if Meta still uses an old verify token.</section>
+{% endif %}
+
+<section class="metrics-grid compact">
+  <article class="metric">
+    <span>Callback URL</span>
+    <strong class="mono">{{ settings.webhook_url }}</strong>
+    <small>Meta webhook callback</small>
+  </article>
+  <article class="metric">
+    <span>Verify token</span>
+    <strong class="mono">{{ mask_secret(settings.instagram.verify_token) }}</strong>
+    <small>Used for webhook verification</small>
+  </article>
+  <article class="metric">
+    <span>Meta App ID</span>
+    <strong class="mono">{{ settings.instagram.app_id or 'Not set' }}</strong>
+    {% if settings.instagram.app_id %}<button type="button" data-copy="{{ settings.instagram.app_id }}">Copy</button>{% endif %}
+    <small>From Meta Developer App</small>
+  </article>
+  <article class="metric">
+    <span>Instagram Account</span>
+    <strong class="mono">{{ settings.instagram.business_account_id or 'Not set' }}</strong>
+    {% if settings.instagram.business_account_id %}<button type="button" data-copy="{{ settings.instagram.business_account_id }}">Copy</button>{% endif %}
+    <small>Instagram Business Account ID</small>
+  </article>
+</section>
+
+<section class="grid-two">
+  <div class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Required for Meta</p>
+        <h2>Instagram login details</h2>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('save_dashboard_settings') }}" class="stacked-form" data-query-form>
+      <label>
+        Meta App ID
+        <input type="text" name="meta_app_id" value="{{ settings.instagram.app_id or '' }}" placeholder="929337986590416">
+      </label>
+      <label>
+        Facebook Page ID connected to Instagram
+        <input type="text" name="instagram_page_id" value="{{ settings.instagram.page_id or '' }}" placeholder="Page ID from Meta">
+      </label>
+      <label>
+        Instagram Business Account ID
+        <input type="text" name="instagram_business_account_id" value="{{ settings.instagram.business_account_id or '' }}" placeholder="Instagram Business Account ID">
+      </label>
+      <label>
+        Webhook verify token
+        <input type="text" name="instagram_verify_token" value="" placeholder="Paste a new verify token; current token is hidden">
+      </label>
+      <label>
+        Page access token
+        <input type="password" name="instagram_page_access_token" autocomplete="off" placeholder="Paste a new Page access token only if the current one is expired">
+      </label>
+      <label>
+        Meta app secret
+        <input type="password" name="instagram_app_secret" autocomplete="off" placeholder="Paste a new Meta app secret only if it changed">
+      </label>
+      <button type="submit">Save Instagram settings</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Live connection check</p>
+        <h2>Refresh Instagram ID from Meta</h2>
+      </div>
+      <button type="button" data-instagram-profile>Refresh from Meta</button>
+    </div>
+    <div class="result-box" data-instagram-profile-result>Click “Refresh from Meta” to read the connected Page and Instagram Business Account from Graph API.</div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Private config</p>
+      <h2>Callback URL and secrets</h2>
+    </div>
+  </div>
+  <div class="settings-grid">
+    <div>
+      <span>Callback URL</span>
+      <strong>{{ settings.webhook_url }}</strong>
+      <button type="button" data-copy="{{ settings.webhook_url }}">Copy</button>
+    </div>
+    <div>
+      <span>Facebook Page ID</span>
+      <strong>{{ settings.instagram.page_id or 'Not set' }}</strong>
+      {% if settings.instagram.page_id %}<button type="button" data-copy="{{ settings.instagram.page_id }}">Copy</button>{% endif %}
+    </div>
+    <div>
+      <span>Verify token</span>
+      <strong>{{ mask_secret(settings.instagram.verify_token) }}</strong>
+    </div>
+    <div>
+      <span>Page access token</span>
+      <strong>{{ mask_secret(settings.instagram.page_access_token) }}</strong>
+    </div>
+    <div>
+      <span>App secret</span>
+      <strong>{{ mask_secret(settings.instagram.app_secret) }}</strong>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-copy]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        navigator.clipboard.writeText(button.getAttribute("data-copy")).then(function () {
+          button.textContent = "Copied";
+          setTimeout(function () { button.textContent = "Copy"; }, 1200);
+        });
+      });
+    });
+
+    document.querySelectorAll("[data-instagram-profile]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var output = document.querySelector("[data-instagram-profile-result]");
+        output.textContent = "Refreshing Instagram connection from Meta...";
+        fetch("{{ url_for('instagram_profile') }}")
+          .then(function (response) { return response.json(); })
+          .then(function (body) {
+            output.textContent = JSON.stringify(body, null, 2);
+          })
+          .catch(function () {
+            output.textContent = "Instagram refresh failed.";
+          });
+      });
+    });
+  });
+</script>
+{% endblock %}

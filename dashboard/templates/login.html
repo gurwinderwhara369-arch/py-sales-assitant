@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyMua Outreach Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/style.css') }}?v=202606161014">
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <section class="login-panel">
+      <div>
+        <p class="eyebrow">Private workspace</p>
+        <h1>MyMua Instagram Outreach</h1>
+        <p>Sign in to manage prospects, templates, conversations, and validation analytics.</p>
+      </div>
+      <form method="post" action="{{ url_for('dashboard_login_submit') }}" class="login-form">
+        {% if error %}
+        <div class="error-box">{{ error }}</div>
+        {% endif %}
+        <label>
+          Username
+          <input type="text" name="username" autocomplete="username" required placeholder="admin">
+        </label>
+        <label>
+          Password
+          <input type="password" name="password" autocomplete="current-password" required placeholder="Enter dashboard password">
+        </label>
+        <button type="submit">Enter dashboard</button>
+      </form>
+    </section>
+    <aside class="login-aside">
+      <div class="signal-card">
+        <span>Live signal board</span>
+        <strong>Replies, intent, and conversions</strong>
+      </div>
+      <div class="signal-card">
+        <span>Private project</span>
+        <strong>Session-based dashboard access</strong>
+      </div>
+      <div class="signal-card">
+        <span>AI-assisted selling</span>
+        <strong>Human-led outreach with automated replies</strong>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>

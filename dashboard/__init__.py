@@ -1,3 +1,4 @@
-from dashboard.routes import router
+from dashboard.routes import auth_router, instagram_oauth_router, router
 
-__all__ = ["router"]
+
+__all__ = ["auth_router", "instagram_oauth_router", "router"]

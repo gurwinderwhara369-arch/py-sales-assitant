@@ -1,11 +1,24 @@
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, TypeAlias
 
 from db.client import table, response_data
 
 
+RawBurstPart: TypeAlias = dict[str, Any]
+
+
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _normalise_raw_burst_parts(raw_burst_parts: object | None) -> list[str]:
+    if raw_burst_parts is None:
+        return []
+
+    return [
+        str(item.get("body") or item) if isinstance(item, dict) else str(item)
+        for item in raw_burst_parts
+    ]
 
 
 def _row_or_none(result: Any) -> dict[str, Any] | None:
@@ -22,7 +35,13 @@ def insert_message(
     seen_at: datetime | None = None,
     delivered_at: datetime | None = None,
     is_burst_group: bool = False,
-    raw_burst_parts: list[str] | tuple[str, ...] | None = None,
+    raw_burst_parts: (
+        list[str]
+        | tuple[str, ...]
+        | list[RawBurstPart]
+        | tuple[RawBurstPart, ...]
+        | None
+    ) = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "prospect_id": prospect_id,
@@ -33,7 +52,7 @@ def insert_message(
         "seen_at": seen_at,
         "delivered_at": delivered_at,
         "is_burst_group": is_burst_group,
-        "raw_burst_parts": list(raw_burst_parts or []),
+        "raw_burst_parts": _normalise_raw_burst_parts(raw_burst_parts),
     }
 
     result = table("messages").insert(payload).select("*").single().execute()
